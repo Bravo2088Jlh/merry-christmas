@@ -19,8 +19,8 @@ $("#sound").onclick = () => {
 };
 function step(two) {
   $("#who").disabled = $("#first").hidden = two;
-  $("#wish").disabled = $("#second").hidden = $("#back").hidden = !two;
-  $("#next").textContent = two ? "开启贺卡　✦" : "下一步　→";
+  $("#second").disabled = $("#second").hidden = $("#back").hidden = !two;
+  $("#next").textContent = two ? "挂上愿望　✦" : "下一步　→";
   $(two ? "#wish" : "#who").focus();
 }
 $("#back").onclick = () => step(false);
@@ -43,23 +43,39 @@ function bubbles(target, text) {
 }
 $("form").onsubmit = (e) => {
   e.preventDefault();
-  const first = !$("#first").hidden,
-    input = $(first ? "#who" : "#wish");
-  if (!input.value.trim()) {
-    input.value = "";
-    input.reportValidity();
-    return;
+  const first = !$("#first").hidden;
+  const wishes = Array.from(document.querySelectorAll("#second input"));
+  for (const input of first ? [$("#who")] : wishes) {
+    if (!input.value.trim()) {
+      input.value = "";
+      input.reportValidity();
+      return;
+    }
   }
   if (first) return step(true);
-  input.blur();
+  document.activeElement.blur();
   bubbles($("#greet"), $("#who").value.trim() + "圣诞快乐！");
-  bubbles($("#bless"), "祝你新的一年" + input.value.trim());
+  const list = $("#wishes");
+  list.replaceChildren();
+  wishes.forEach((input, i) => {
+    const p = document.createElement("p");
+    bubbles(
+      p,
+      orbs[i].textContent +
+        "  " +
+        (i === 0 ? "祝你新的一年" : "") +
+        input.value.trim(),
+    );
+    p.onclick = () => orbs[i].click();
+    list.append(p);
+  });
   $("#intro").hidden = true;
   $("#card").hidden = false;
   if (!muted) play();
-  burst(innerWidth / 2, innerHeight * 0.3, 65);
+  window.scrollTo(0, 0);
+  fireworks();
 };
-const canvas = $("canvas"),
+const canvas = $("#sky"),
   ctx = canvas.getContext("2d"),
   rand = Math.random,
   reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -81,10 +97,10 @@ new ResizeObserver(resize).observe($("main"));
 const snow = Array.from({ length: 140 }, () => [
   rand(),
   rand(),
-  rand() * 2 + 0.5,
+  rand() * 1.6 + 0.35,
 ]);
 function burst(x, y, n = 24) {
-  if (reduce) return;
+  if (reduce || sparks.length > 750) return;
   for (let i = 0; i < n; i++) {
     let a = rand() * 6.28,
       r = rand() * 5 + 1;
@@ -127,91 +143,100 @@ function frame(t) {
   if (!reduce) requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-let mode, timer;
-function game(i) {
-  clearTimeout(timer);
-  mode = i;
-  board.replaceChildren();
-  $("h2").textContent = ["戳泡泡", "翻翻乐", "点星星"][i];
-  const say = (t) => ($("#status").textContent = t);
-  say(
-    [
-      "戳破所有泡泡，收集雪花",
-      "翻出四对相同的礼物",
-      "按 1 到 9 的顺序点亮星星",
-    ][i],
-  );
-  let count = 0,
-    last = null,
-    locked = false,
-    tries = 0;
-  const deck =
-    i === 1
-      ? ["🎁", "🎄", "⛄", "🔔", "🎁", "🎄", "⛄", "🔔"]
-      : Array.from({ length: 9 }, (_, n) => n + 1);
-  for (let n = deck.length - 1; n; n--) {
-    let k = Math.floor(rand() * (n + 1));
-    [deck[n], deck[k]] = [deck[k], deck[n]];
-  }
-  board.style.gridTemplateColumns = "repeat(" + (i === 1 ? 4 : 3) + ",1fr)";
-  deck.forEach((v, n) => {
-    const b = document.createElement("button");
-    board.append(b);
-    b.textContent = i === 2 ? "☆ " + v : i === 1 ? "✦" : "❄";
-    if (!i) {
-      b.className = "orb";
-      b.style.animationDelay = -rand() + "s";
-    }
-    b.onclick = () => {
-      if (locked) return;
-      if (i === 2 && v !== count + 1) {
-        say("下一颗是 " + (count + 1) + " 号星星");
-        return;
-      }
-      b.disabled = true;
-      if (!i) {
-        b.style.visibility = "hidden";
-        say("收集了 " + (count + 1) + " / 9 片雪花");
-      }
-      if (i === 2) b.textContent = "★";
-      b.classList.add("lit");
-      if (i === 1) {
-        b.textContent = v;
-        if (!last) {
-          last = b;
-          return;
-        }
-        tries++;
-        if (last.textContent !== v) {
-          locked = true;
-          timer = setTimeout(() => {
-            for (const x of [last, b]) {
-              x.disabled = false;
-              x.textContent = "✦";
-              x.className = "";
-            }
-            last = null;
-            locked = false;
-          }, 680);
-          return;
-        }
-        last = null;
-        say("已配对 " + (count + 1) + " / 4");
-      }
-      if (++count === (i === 1 ? 4 : 9))
-        say(
-          [
-            "雪花集齐啦，愿你岁岁平安！",
-            "用了 " + tries + " 次配对，礼物都找到了！",
-            "星星全亮啦，愿你心想事成！",
-          ][i],
-        );
-    };
-  });
-  if (!dialog.open) dialog.showModal();
+
+const orbs = Array.from(document.querySelectorAll(".orb"));
+function sparkle(el) {
+  const r = el.getBoundingClientRect();
+  burst(r.left + r.width / 2 + scrollX, r.top + r.height / 2 + scrollY, 42);
 }
-document
-  .querySelectorAll("nav button")
-  .forEach((b, i) => (b.onclick = () => game(i)));
-$("#again").onclick = () => game(mode);
-$("#closeGame").onclick = () => dialog.close();
+function fireworks() {
+  sparkle($("#star"));
+  for (let i = 0; i < 6; i++)
+    setTimeout(
+      () =>
+        burst(
+          (0.1 + rand() * 0.8) * w,
+          scrollY + (0.08 + rand() * 0.64) * innerHeight,
+          62,
+        ),
+      i * 230,
+    );
+}
+$("#star").onclick = fireworks;
+orbs.forEach((b, i) => {
+  b.onclick = () => {
+    sparkle(b);
+    b.style.setProperty(
+      "--h",
+      (Number(getComputedStyle(b).getPropertyValue("--h")) + 71) % 360,
+    );
+    orbs.forEach((x) => x.classList.toggle("selected", x === b));
+    if (!reduce)
+      b.animate(
+        [
+          { rotate: "0deg" },
+          { rotate: "23deg" },
+          { rotate: "-15deg" },
+          { rotate: "0deg" },
+        ],
+        580,
+      );
+    if (!$("#card").hidden && !dialog.open) {
+      const rows = Array.from($("#wishes").children);
+      rows.forEach((p, j) => p.classList.toggle("active", i === j));
+      const r = rows[i].getBoundingClientRect();
+      if (r.top < 0 || r.bottom > innerHeight)
+        rows[i].scrollIntoView({
+          block: "center",
+          behavior: reduce ? "instant" : "smooth",
+        });
+    }
+  };
+});
+for (const [x, y] of [
+  [75, 18],
+  [70, 23],
+  [66, 28],
+  [73, 30],
+  [80, 34],
+  [76, 39],
+  [68, 45],
+  [62, 50],
+  [66, 56],
+  [78, 58],
+  [88, 64],
+  [83, 70],
+  [72, 75],
+  [61, 81],
+  [57, 86],
+  [92, 76],
+  [95, 85],
+]) {
+  const light = document.createElement("i");
+  light.className = "glow";
+  light.style.cssText =
+    "left:" + x + "%;top:" + y + "%;animation-delay:-" + rand() * 2 + "s";
+  $(".scene").append(light);
+}
+const scene = $(".scene");
+let palette = 0;
+for (const [x, y] of [
+  [78, 20],
+  [69, 32],
+  [85, 41],
+  [58, 55],
+  [74, 56],
+  [92, 66],
+  [55, 75],
+]) {
+  const bow = document.createElement("button");
+  bow.className = "bow";
+  bow.setAttribute("aria-label", "蝴蝶结切换灯光");
+  bow.style.left = x + "%";
+  bow.style.top = y + "%";
+  bow.onclick = () => {
+    scene.dataset.lights = palette = (palette + 1) % 4;
+    sparkle(bow);
+  };
+  scene.append(bow);
+}
