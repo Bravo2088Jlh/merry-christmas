@@ -78,7 +78,9 @@ function reveal() {
   window.scrollTo(0, 0);
   fireworks();
 }
-const canvas = $("#sky"),
+const backdrop = $("#fireworks"),
+  fx = backdrop.getContext("2d"),
+  canvas = $("#sky"),
   ctx = canvas.getContext("2d"),
   rand = Math.random,
   reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -94,6 +96,8 @@ function resize() {
   canvas.style.width = w + "px";
   canvas.style.height = h + "px";
   ctx.scale(d, d);
+  backdrop.width = w;
+  backdrop.height = h;
 }
 resize();
 new ResizeObserver(resize).observe($("main"));
@@ -121,6 +125,7 @@ $("main").onpointerdown = (e) => {
 };
 function frame(t) {
   ctx.clearRect(0, 0, w, h);
+  if (!reduce) paintFireworks(t);
   snow.forEach(([x, y, r], i) => {
     ctx.globalAlpha = 0.52 + 0.35 * Math.sin(i + t * 0.0015);
     ctx.fillStyle = i % 6 ? "white" : "#ffda84";
@@ -154,6 +159,9 @@ function sparkle(el) {
 }
 function fireworks() {
   sparkle($("#star"));
+  if (!reduce)
+    for (let j = 0; j < 4; j++)
+      launch(performance.now() + j * 300, j % 2 === 0);
   for (let i = 0; i < 6; i++)
     setTimeout(
       () =>
@@ -391,7 +399,10 @@ baubles.forEach(([x, y, d], i) => {
   scene.append(bead);
 });
 // Enlarge touch targets without covering a neighbouring decoration.
-const ornaments = Array.from(scene.querySelectorAll(".bead,.bow,.orb,#star"));
+addCharms();
+const ornaments = Array.from(
+  scene.querySelectorAll(".bead,.bow,.orb,#star,.charm"),
+);
 scene.onclick = (e) => {
   if (e.target !== scene) return;
   const rect = scene.getBoundingClientRect();
@@ -421,3 +432,179 @@ scene.onclick = (e) => {
   if (y > 0.11 && y < 0.85 && Math.abs(x - 0.735) < y * 0.4)
     scene.dataset.lights = palette = (palette + 1) % 4;
 };
+
+// Keep these new charms aligned to the painted branches as the scene resizes.
+function addCharms() {
+  const shapes = {
+    bell: '<circle cx="24" cy="39" r="5" fill="#df8814"/><path d="M7 36Q12 31 12 22Q12 8 24 8T36 22Q36 31 41 36Z" fill="#ffbc31"/><path d="M18 28Q16 16 23 15" fill="none" stroke-width="4"/><path d="M24 8Q6 -4 14 12L24 9Q42 18 36 3Z" fill="#c62332" stroke="#ff9d79"/>',
+    cane: '<g transform="rotate(25 24 24)" stroke-linecap="round" fill="none"><path d="M19 43V16A9 9 0 0 1 37 16V19" stroke-width="11"/><path d="M19 43V16A9 9 0 0 1 37 16V19" stroke="#dd182c" stroke-dasharray="4 10" stroke-width="9"/></g>',
+    star: '<path d="M24 2L30 16L46 18L34 29L38 45L24 37L10 45L14 29L2 18L18 16Z" fill="#ffb01c"/><path d="M24 4V25L5 19L19 18ZM24 25L35 42L24 35ZM24 25L43 19L33 28Z" stroke="none" fill="#fff6b5"/>',
+    snow:
+      '<g stroke="white" stroke-linecap="round" stroke-width="3" fill="none">' +
+      Array.from(
+        { length: 6 },
+        (_, i) =>
+          '<path transform="rotate(' +
+          i * 60 +
+          ' 24 24)" d="M24 24V3 M17 8L24 14L31 8"/>',
+      ).join("") +
+      '</g><circle cx="24" cy="24" r="5" fill="#70dfff"/>',
+  };
+  const positions = [
+    [1326, 332, "bell", "愿你一路都有好消息"],
+    [1117, 350, "star", "愿你眼里一直有光"],
+    [1203, 432, "cane", "愿每一天都有点甜"],
+    [1463, 454, "snow", "愿你遇见一场漂亮的雪"],
+    [1070, 528, "bell", "愿你岁岁平安"],
+    [924, 597, "snow", "愿你的冬天温暖又明亮"],
+    [1295, 657, "star", "愿你想去的地方都能抵达"],
+    [1530, 718, "cane", "愿你常有意外的小惊喜"],
+    [992, 724, "bell", "愿你和家人健康快乐"],
+    [1132, 709, "star", "愿你的三个心愿都成真"],
+  ];
+  const notice = $("#surprise");
+  let timer;
+  for (const [x, y, type, message] of positions) {
+    const b = document.createElement("button");
+    b.className = "charm";
+    b.style.left = (100 * x) / 1672 + "%";
+    b.style.top = (100 * y) / 941 + "%";
+    b.setAttribute(
+      "aria-label",
+      { bell: "铃铛", star: "金星", cane: "拐杖糖", snow: "雪花" }[type] +
+        " · 查看祝福",
+    );
+    b.innerHTML =
+      '<svg viewBox="0 0 48 48" aria-hidden="true" stroke="#fff2c0" stroke-width="2" stroke-linejoin="round">' +
+      shapes[type] +
+      "</svg>";
+    b.onclick = () => {
+      clearTimeout(timer);
+      notice.textContent = "✦  " + message + "  ✦";
+      notice.hidden = false;
+      b.classList.toggle("touched");
+      sparkle(b);
+      if (!reduce) {
+        b.animate(
+          [
+            { rotate: "0deg" },
+            { rotate: "22deg" },
+            { rotate: "-16deg" },
+            { rotate: "8deg" },
+            { rotate: "0deg" },
+          ],
+          650,
+        );
+        notice.animate(
+          [
+            { opacity: 0, transform: "translateY(9px)" },
+            { opacity: 1, transform: "none" },
+          ],
+          200,
+        );
+        if (type === "star") launch(performance.now(), x < 1230);
+      }
+      timer = setTimeout(() => (notice.hidden = true), 2000);
+    };
+    scene.append(b);
+  }
+}
+
+// A rising trail opens into two rings with different speeds and gravity.
+const palettes = [
+  ["#ffda79", "#fff3bd"],
+  ["#ff8196", "#ffd29f"],
+  ["#6beaff", "#efffff"],
+  ["#d59eff", "#ffe2f0"],
+];
+let shells = [],
+  nextShow = 0,
+  turn = 0;
+function launch(start, left) {
+  if (shells.length >= 6) return;
+  const portrait = matchMedia("(max-aspect-ratio:11/10)").matches;
+  const size = Math.min(w, innerHeight);
+  const radius = size * (0.13 + 0.068 * rand());
+  const x =
+    w *
+    (left ? 0.1 + rand() * 0.05 : (portrait ? 0.84 : 0.45) + rand() * 0.055);
+  const y = Math.min(
+    h - radius,
+    scrollY + innerHeight * (0.12 + rand() * 0.38),
+  );
+  const colors = palettes[turn++ % palettes.length];
+  const points = Array.from({ length: 58 }, (_, i) => {
+    const angle = i * 2.4 + rand() * 0.02;
+    const speed = (i % 3 === 0 ? 0.55 : 1) * (0.76 + 0.24 * rand());
+    return {
+      dx: Math.cos(angle) * speed,
+      dy: Math.sin(angle) * speed,
+      color: colors[i % 2],
+      life: 1 + rand() * 0.55,
+    };
+  });
+  shells.push({ x, y, start, radius, points });
+}
+function paintFireworks(t) {
+  fx.clearRect(0, 0, w, h);
+  if (dialog.open || !$("#gate").hidden) {
+    shells = [];
+    return;
+  }
+  if (t >= nextShow) {
+    launch(t, turn % 2 === 0);
+    if (rand() < 0.38) launch(t + 430, turn % 2 === 0);
+    nextShow = t + 2250 + rand() * 1450;
+  }
+  fx.save();
+  fx.globalCompositeOperation = "lighter";
+  fx.lineCap = "round";
+  shells = shells.filter((s) => t - s.start < 2250);
+  for (const s of shells) {
+    const a = (t - s.start) / 1000;
+    if (a < 0) continue;
+    const { x, y, radius: r } = s;
+    if (a < 0.6) {
+      const k = 1 - a / 0.6;
+      const top = y + r * 1.8 * k * k;
+      const tail = fx.createLinearGradient(x, top, x, top + r * 0.55);
+      tail.addColorStop(0, "#ffefa6");
+      tail.addColorStop(1, "#ffad4800");
+      fx.fillStyle = tail;
+      fx.globalAlpha = 0.85;
+      fx.fillRect(x, top, 1.5, r * 0.55);
+      continue;
+    }
+    const age = a - 0.6;
+    const head = 1 - Math.exp(-3.1 * age);
+    const prev = Math.max(0, age - 0.095);
+    const tail = 1 - Math.exp(-3.1 * prev);
+    const glow = fx.createRadialGradient(x, y, 0, x, y, r * 0.55);
+    glow.addColorStop(0, s.points[0].color);
+    glow.addColorStop(1, "transparent");
+    fx.globalAlpha = 0.32 * Math.exp(-age * 5);
+    fx.fillStyle = glow;
+    fx.fillRect(x - r, y - r, r * 2, r * 2);
+    for (const p of s.points) {
+      if (age >= p.life) continue;
+      const px = x + r * head * p.dx,
+        py = y + r * (head * p.dy + 0.23 * age * age);
+      fx.globalAlpha =
+        0.85 *
+        (1 - age / p.life) *
+        (0.83 + 0.17 * Math.sin(t * 0.018 + p.dx * 42));
+      fx.strokeStyle = p.color;
+      fx.lineWidth = 1.5;
+      fx.beginPath();
+      fx.moveTo(
+        x + r * tail * p.dx,
+        y + r * (tail * p.dy + 0.23 * prev * prev),
+      );
+      fx.lineTo(px, py);
+      fx.stroke();
+      fx.fillStyle = "#ffefc3";
+      fx.fillRect(px - 1, py - 1, 2, 2);
+    }
+  }
+  fx.restore();
+}

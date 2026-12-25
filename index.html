@@ -11,7 +11,7 @@
       name="description"
       content="挂上三个愿望，点亮圣诞树，打开树下的游戏礼盒。"
     />
-    <link rel="stylesheet" href="winter.css?v=3" />
+    <link rel="stylesheet" href="winter.css?v=4" />
   </head>
   <body>
     <main>
@@ -41,6 +41,8 @@
           游戏礼盒
         </button>
       </div>
+      <canvas id="fireworks" aria-hidden="true"></canvas>
+      <div id="surprise" role="status" hidden></div>
       <canvas id="sky"></canvas>
       <audio loop preload="none" src="bells.wav"></audio>
       <button id="sound" class="off" aria-label="播放音乐">♫</button>
@@ -103,7 +105,7 @@
           <div id="wishes" aria-live="polite"></div>
           <button id="edit">重新许愿</button>
         </article>
-        <small>轻触挂饰换色 · 点树顶星放烟花</small>
+        <small>轻触挂饰收祝福 · 点树顶星放烟花</small>
       </section>
     </main>
     <dialog id="arcade">
@@ -141,7 +143,7 @@
       </div>
     </dialog>
     <script src="maze.js"></script>
-    <script src="snow.js?v=3"></script>
-    <script src="games.js?v=3"></script>
+    <script src="snow.js?v=4"></script>
+    <script src="games.js?v=4"></script>
   </body>
 </html>
