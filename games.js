@@ -15,7 +15,7 @@ function menu() {
   clearGame();
   $("#play").hidden = true;
   $("nav").hidden = false;
-  $("h2").textContent = "圣诞游乐场";
+  $("dialog h2").textContent = "圣诞游乐场";
 }
 $("#menu").onclick = menu;
 $("#presents").onclick = () => {
@@ -40,7 +40,7 @@ function start(i, l) {
     }, ms);
   $("nav").hidden = true;
   $("#play").hidden = false;
-  $("h2").textContent = choices[i].querySelector("strong").textContent;
+  $("dialog h2").textContent = choices[i].querySelector("strong").textContent;
   const report = (left, right) => {
     info.replaceChildren();
     for (const t of ["第 " + l + " / 3 关", left, right]) {
@@ -62,7 +62,7 @@ function start(i, l) {
         : "✦ 挑战成功 ✦"
       : "再试一次吧";
     tip.textContent = win ? "点亮一颗圣诞彩球！" : "这一关可以重新挑战";
-    if (win) orbs[i].click();
+    if (win) orbs[i % orbs.length].click();
     button(win && l < 3 ? "下一关" : "再挑战", () =>
       start(i, win ? (l % 3) + 1 : l),
     );
@@ -82,7 +82,7 @@ function start(i, l) {
       ((e.clientY - r.top) * 400) / r.height,
     ];
   };
-  [ice, labyrinth, match][i]({
+  [ice, labyrinth, match, lights, sleigh][i]({
     signal,
     on,
     delay,
@@ -99,7 +99,7 @@ function ice({ signal, on, report, button, end, surface, point, l }) {
   const g = surface(),
     bricks = [],
     particles = [];
-  const width = 108 - l * 12;
+  const width = 98 - l * 11;
   let paddle = 200,
     x = 200,
     y = 354,
@@ -117,7 +117,7 @@ function ice({ signal, on, report, button, end, surface, point, l }) {
       bricks.push({
         x: 8 + col * 55,
         y: 25 + row * 26,
-        hp: l > 1 && (row + col) % 4 === 0 ? 2 : 1,
+        hp: (row + col) % (6 - l) === 0 ? 2 : 1,
         color: colors[row],
       });
     }
@@ -128,7 +128,7 @@ function ice({ signal, on, report, button, end, surface, point, l }) {
     running = !running;
     if (running && !vy) {
       vx = (rand() > 0.5 ? 1 : -1) * (94 + rand() * 50);
-      vy = -190 - 25 * l;
+      vy = -208 - 28 * l;
     }
     button(running ? "暂停" : vy ? "继续" : "发球", toggle);
     tip.textContent = running
@@ -283,17 +283,17 @@ function ice({ signal, on, report, button, end, surface, point, l }) {
 // Randomized Eller maze from bestguy/generate-maze.
 function labyrinth({ on, report, button, end, surface, point, l }) {
   const g = surface(),
-    n = 5 + 2 * l,
+    n = 6 + 2 * l,
     size = 400 / n;
   const map = makeMaze(n, n, true, Math.floor(rand() * 1e9)).flat();
   const home = n * n - 1,
     gifts = new Set(),
     trail = new Set([0]);
-  while (gifts.size < l + 2) gifts.add(1 + Math.floor(rand() * (home - 1)));
+  while (gifts.size < l + 3) gifts.add(1 + Math.floor(rand() * (home - 1)));
   const dirs = { top: -n, left: -1, right: 1, bottom: n };
   let pos = 0,
     moves = 0,
-    hints = 3,
+    hints = 4 - l,
     route = [];
   const center = (i) => [
     ((i % n) + 0.5) * size,
@@ -371,7 +371,7 @@ function labyrinth({ on, report, button, end, surface, point, l }) {
     action.textContent = "提示 " + hints;
     action.disabled = !hints;
   }
-  button("提示 3", hint);
+  button("提示 " + hints, hint);
   on(document, "keydown", (e) => {
     const d = {
       ArrowUp: "top",
@@ -441,14 +441,14 @@ function match({ on, delay, report, button, end, l }) {
   const n = 7,
     total = n * n,
     types = l === 1 ? 5 : 6,
-    target = [0, 650, 900, 1200][l];
+    target = [0, 750, 1000, 1250][l];
   const roll = () => Math.floor(rand() * types);
   let a = [],
     moves = 21 - 2 * l,
     score = 0,
     chosen = -1,
     busy = false,
-    hints = 3;
+    hints = 4 - l;
   board.className = "grid";
   const cells = Array.from({ length: total }, (_, i) => {
     const b = document.createElement("button");
@@ -570,7 +570,7 @@ function match({ on, delay, report, button, end, l }) {
     moves--;
     delay(() => cascade(1), 160);
   }
-  button("提示 3", () => {
+  button("提示 " + hints, () => {
     if (busy || !hints) return;
     chosen = -1;
     render();
@@ -593,4 +593,223 @@ function match({ on, delay, report, button, end, l }) {
   fill();
   render();
   tip.textContent = "交换相邻彩球，横竖三连得分，四连以上加分";
+}
+
+// A connected spanning tree provides a solvable wiring puzzle. Bits are
+// clockwise sockets, starting at north. Count the shortest clockwise repair
+// for each tile so straight and four-way pieces never waste the move budget.
+function lights({ l, on, report, button, end }) {
+  const n = l + 3,
+    total = n * n;
+  const rotate = (m) => ((m << 1) & 15) | (m >> 3);
+  const source = Math.floor(n / 2) * n + Math.floor(n / 2);
+  const solution = makeMaze(n, n, true, Math.floor(rand() * 1e9))
+    .flat()
+    .map((c) => Number(!c.top) + 2 * !c.right + 4 * !c.bottom + 8 * !c.left);
+  const tiles = solution.slice();
+  let budget = 0,
+    help = 4 - l;
+  do {
+    budget = 0;
+    for (let i = 0; i < total; i++) {
+      for (let j = Math.floor(rand() * 4); j > 0; j--)
+        tiles[i] = rotate(tiles[i]);
+      for (let v = tiles[i]; v !== solution[i]; v = rotate(v)) budget++;
+    }
+  } while (budget < n);
+  budget += 12 - 3 * l;
+  board.className = "circuit";
+  board.style.setProperty("--cols", n);
+  const bulbs = tiles.map((_, i) => {
+    const cell = document.createElement("button");
+    cell.setAttribute(
+      "aria-label",
+      "旋转第" + (1 + Math.floor(i / n)) + "行第" + (1 + (i % n)) + "列",
+    );
+    for (let k = 0; k < 4; k++) cell.append(document.createElement("i"));
+    const lamp = document.createElement("b");
+    if (i === source) lamp.textContent = "★";
+    cell.append(lamp);
+    on(cell, "click", () => {
+      tiles[i] = rotate(tiles[i]);
+      budget--;
+      renderCircuit();
+    });
+    board.append(cell);
+    return cell;
+  });
+  function renderCircuit() {
+    const active = new Set([source]);
+    for (const i of active) {
+      const neighbors = [
+        i - n,
+        i % n === n - 1 ? -1 : i + 1,
+        i + n,
+        i % n === 0 ? -1 : i - 1,
+      ];
+      neighbors.forEach((j, k) => {
+        if (tiles[i] & (1 << k) && tiles[j] & (1 << (k + 2) % 4)) active.add(j);
+      });
+    }
+    bulbs.forEach((cell, i) => {
+      cell.className = active.has(i) ? "powered" : "";
+      cell.setAttribute("aria-pressed", active.has(i));
+      for (let k = 0; k < 4; k++)
+        cell.children[k].hidden = !(tiles[i] & (1 << k));
+    });
+    report("剩 " + budget + " 步", active.size + " / " + total + " 盏");
+    if (active.size === total || !budget) end(active.size === total);
+  }
+  function assist() {
+    const i = tiles.findIndex((v, j) => v !== solution[j]);
+    if (i < 0 || !help) return;
+    tiles[i] = solution[i];
+    action.textContent = "修复 " + --help;
+    action.disabled = !help;
+    renderCircuit();
+    if (!reduce)
+      bulbs[i].animate([{ filter: "brightness(3)" }, { filter: "none" }], 600);
+  }
+  tip.textContent = "点击旋转线路，从金星出发接亮所有灯";
+  button("修复 " + help, assist);
+  renderCircuit();
+}
+
+// Each row has a clear star lane. Obstacles are spaced so the entire
+// width is reachable between consecutive rows, even on the last stage.
+function sleigh({ l, on, report, button, end, surface, signal, point }) {
+  const g = surface(),
+    count = 10 + 5 * l,
+    goal = [0, 9, 15, 21][l];
+  const center = (lane) => 80 + lane * 120;
+  let lane = 1,
+    x = 200,
+    stars = 0,
+    hearts = 3,
+    passed = 0,
+    lastTime = 0,
+    playing = false,
+    flash = 0;
+  const gap = 200 - 12 * l;
+  const rows = Array.from({ length: count }, (_, i) => {
+    const gold = Math.floor(rand() * 3);
+    const trees = [0, 1, 2].filter((v) => v !== gold);
+    if (rand() > 0.22 * l) trees.splice(Math.floor(rand() * 2), 1);
+    return { y: -30 - gap * i, gold, trees };
+  });
+  function hud() {
+    report(
+      "♥ " + hearts + "　★ " + stars + "/" + goal,
+      passed + " / " + count + " 排",
+    );
+  }
+  function toggleRun() {
+    playing = !playing;
+    button(
+      playing ? "暂停" : passed || rows[0].y > -30 ? "继续" : "出发",
+      toggleRun,
+    );
+    tip.textContent = playing
+      ? "左右滑动或点选雪道，躲开松树接金星"
+      : "穿过松林并收集至少 " + goal + " 颗星星";
+    if (playing) delete board.dataset.banner;
+    else board.dataset.banner = rows[0].y === -30 ? "点击雪道出发" : "已暂停";
+  }
+  function steer(e) {
+    lane = Math.max(0, Math.min(2, Math.floor((point(e)[0] - 20) / 120)));
+  }
+  on(board, "pointerdown", (e) => {
+    board.setPointerCapture(e.pointerId);
+    if (!playing) toggleRun();
+    steer(e);
+  });
+  on(board, "pointermove", (e) => {
+    if (e.buttons && playing) steer(e);
+  });
+  on(document, "keydown", (e) => {
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+      e.preventDefault();
+      if (!playing) toggleRun();
+      lane = Math.max(0, Math.min(2, lane + (e.key === "ArrowRight" ? 1 : -1)));
+    }
+  });
+  on(window, "blur", () => {
+    if (playing) toggleRun();
+  });
+  function advance(dt) {
+    const dx = center(lane) - x;
+    x += Math.sign(dx) * Math.min(Math.abs(dx), dt * 920);
+    const speed = 145 + 35 * l + passed * 2.2;
+    for (const row of rows) row.y += speed * dt;
+    const current = rows[passed];
+    if (current.y >= 330) {
+      if (Math.abs(center(current.gold) - x) < 43) stars++;
+      else if (current.trees.some((t) => Math.abs(center(t) - x) < 40)) {
+        hearts--;
+        flash = 0.2;
+      }
+      passed++;
+      hud();
+      if (!hearts || passed === count) {
+        const won = hearts > 0 && stars >= goal;
+        end(won);
+        if (!won)
+          tip.textContent = hearts
+            ? "还差 " + (goal - stars) + " 颗星，再试一次！"
+            : "撞到松树了，再出发一次吧！";
+      }
+    }
+    flash = Math.max(0, flash - dt);
+  }
+  const gradient = g.createLinearGradient(0, 0, 0, 400);
+  gradient.addColorStop(0, "#102344");
+  gradient.addColorStop(1, "#28758c");
+  function paint(t) {
+    if (signal.aborted) return;
+    const dt = Math.min(0.045, (t - lastTime) / 1000);
+    lastTime = t;
+    if (playing) advance(dt);
+    g.fillStyle = gradient;
+    g.fillRect(0, 0, 400, 400);
+    g.fillStyle = "#ffffff12";
+    g.fillRect(center(lane) - 59, 0, 118, 400);
+    g.fillStyle = "#dbf4ff";
+    g.fillRect(0, 0, 20, 400);
+    g.fillRect(380, 0, 20, 400);
+    g.fillStyle = "#daedff88";
+    for (let y = (rows[0].y % 42) - 42; y < 400; y += 42) {
+      g.fillRect(139, y, 2, 20);
+      g.fillRect(259, y, 2, 20);
+    }
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    for (const row of rows) {
+      if (row.y > 440 || row.y < -36) continue;
+      g.font = "42px system-ui";
+      for (const j of row.trees) g.fillText("🌲", center(j), row.y);
+      if (row.y < 330) {
+        g.fillStyle = "#ffe285";
+        g.shadowColor = "#ffad29";
+        g.shadowBlur = 20;
+        g.font = "bold 37px system-ui";
+        g.fillText("★", center(row.gold), row.y);
+        g.shadowBlur = 0;
+      }
+    }
+    g.fillStyle = "#01234088";
+    g.beginPath();
+    g.ellipse(x, 351, 27, 7, 0, 0, 7);
+    g.fill();
+    g.font = "46px system-ui";
+    g.fillText("🛷", x, 330);
+    if (flash > 0) {
+      g.fillStyle = "#ff413733";
+      g.fillRect(0, 0, 400, 400);
+    }
+    if (!signal.aborted) requestAnimationFrame(paint);
+  }
+  hud();
+  playing = true;
+  toggleRun();
+  requestAnimationFrame(paint);
 }

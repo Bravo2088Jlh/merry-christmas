@@ -20,7 +20,7 @@ $("#sound").onclick = () => {
 function step(two) {
   $("#who").disabled = $("#first").hidden = two;
   $("#second").disabled = $("#second").hidden = $("#back").hidden = !two;
-  $("#next").textContent = two ? "挂上愿望　✦" : "下一步　→";
+  $("#next").textContent = two ? "开启挑战　✦" : "下一步　→";
   $(two ? "#wish" : "#who").focus();
 }
 $("#back").onclick = () => step(false);
@@ -54,27 +54,30 @@ $("form").onsubmit = (e) => {
   }
   if (first) return step(true);
   document.activeElement.blur();
+  $("#intro").hidden = true;
+  if (!muted) play();
+  beginGate();
+};
+function reveal() {
+  const wishes = Array.from(document.querySelectorAll("#second input"));
+  $("#gate").hidden = true;
+  orbs.forEach((b) => b.classList.remove("selected"));
+  bubbles($("#blessing"), "祝你新的一年");
   bubbles($("#greet"), $("#who").value.trim() + "圣诞快乐！");
   const list = $("#wishes");
   list.replaceChildren();
   wishes.forEach((input, i) => {
     const p = document.createElement("p");
-    bubbles(
-      p,
-      orbs[i].textContent +
-        "  " +
-        (i === 0 ? "祝你新的一年" : "") +
-        input.value.trim(),
-    );
+    bubbles(p, orbs[i].textContent + "  " + input.value.trim());
     p.onclick = () => orbs[i].click();
     list.append(p);
   });
   $("#intro").hidden = true;
   $("#card").hidden = false;
-  if (!muted) play();
+  $("#blessing").focus({ preventScroll: true });
   window.scrollTo(0, 0);
   fireworks();
-};
+}
 const canvas = $("#sky"),
   ctx = canvas.getContext("2d"),
   rand = Math.random,
@@ -221,7 +224,7 @@ for (const [x, y] of [
 const scene = $(".scene");
 let palette = 0;
 for (const [x, y] of [
-  [78, 20],
+  [78, 18.8],
   [69, 32],
   [85, 41],
   [58, 55],
@@ -240,3 +243,181 @@ for (const [x, y] of [
   };
   scene.append(bow);
 }
+
+// Match all four pairs to unwrap the card. Leaving cancels pending flips.
+function beginGate() {
+  const gate = $("#gate"),
+    grid = $("#pairs"),
+    note = $("#pairStatus");
+  const deck = ["❄", "♥", "☾", "★", "❄", "♥", "☾", "★"];
+  for (let i = deck.length - 1; i; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [deck[i], deck[j]] = [deck[j], deck[i]];
+  }
+  let open = null,
+    pairs = 0,
+    busy = false,
+    timer;
+  function progress() {
+    $("#progress i").style.width = pairs * 25 + "%";
+    note.textContent =
+      pairs === 4
+        ? "愿望已送达，正在打开贺卡…"
+        : "翻开相同的两张牌　" + pairs + " / 4 对";
+  }
+  function leave() {
+    scene.inert = false;
+    clearTimeout(timer);
+    $("main").classList.remove("loading");
+    gate.hidden = true;
+    grid.replaceChildren();
+  }
+  $("#rewrite").onclick = () => {
+    leave();
+    $("#intro").hidden = false;
+    step(true);
+  };
+  scene.inert = true;
+  $("main").classList.add("loading");
+  gate.hidden = false;
+  window.scrollTo(0, 0);
+  $("#gate h2").focus({ preventScroll: true });
+  progress();
+  deck.forEach((icon, i) => {
+    const tile = document.createElement("button");
+    const cover = () => {
+      tile.className = "";
+      tile.textContent = "✦";
+      tile.setAttribute("aria-label", "翻开第" + (i + 1) + "张牌");
+    };
+    cover();
+    grid.append(tile);
+    tile.onclick = () => {
+      if (busy || tile === open || tile.disabled) return;
+      tile.textContent = icon;
+      tile.className = "face";
+      tile.setAttribute("aria-label", icon);
+      if (!open) {
+        open = tile;
+        return;
+      }
+      if (open.textContent === icon) {
+        tile.disabled = open.disabled = true;
+        open = null;
+        pairs++;
+        progress();
+        sparkle(tile);
+        if (pairs === 4) {
+          busy = true;
+          timer = setTimeout(() => {
+            leave();
+            reveal();
+          }, 800);
+        }
+      } else {
+        busy = true;
+        timer = setTimeout(() => {
+          open.className = "";
+          open.textContent = "✦";
+          open.setAttribute(
+            "aria-label",
+            "翻开第" + (Array.from(grid.children).indexOf(open) + 1) + "张牌",
+          );
+          cover();
+          open = null;
+          busy = false;
+        }, 680);
+      }
+    };
+  });
+}
+
+// Centers and diameters in the illustration's native 1672 × 941 coordinates.
+// Keep the original paint visible until the ornament is touched.
+const baubles = [
+  [1205, 175, 18],
+  [1144, 215, 23],
+  [1171, 210, 17],
+  [1189, 245, 18],
+  [1241, 234, 26],
+  [1082, 294, 34],
+  [1242, 330, 27],
+  [1379, 294, 32],
+  [1401, 277, 25],
+  [1027, 382, 36],
+  [1091, 398, 30],
+  [1200, 370, 46],
+  [1375, 392, 22],
+  [1293, 424, 44],
+  [1506, 442, 25],
+  [978, 465, 35],
+  [1142, 469, 31],
+  [1538, 542, 42],
+  [874, 573, 33],
+  [1356, 602, 35],
+  [1140, 631, 46],
+  [868, 658, 23],
+  [935, 649, 21],
+  [831, 692, 36],
+  [1447, 698, 52],
+  [1208, 735, 30],
+  [1652, 702, 36],
+  [825, 802, 44],
+  [1497, 532, 18],
+];
+baubles.forEach(([x, y, d], i) => {
+  const bead = document.createElement("button");
+  bead.className = "bead";
+  bead.style.cssText =
+    "left:" +
+    (100 * x) / 1672 +
+    "%;top:" +
+    (100 * y) / 941 +
+    "%;width:" +
+    (100 * d) / 1672 +
+    "%;height:" +
+    (100 * d) / 941 +
+    "%";
+  bead.setAttribute("aria-label", "彩球 " + (i + 1) + " 换色");
+  let hue = (i * 47) % 360;
+  bead.onclick = () => {
+    hue = (hue + 85) % 360;
+    bead.style.setProperty("--color", hue);
+    bead.classList.add("lit");
+    sparkle(bead);
+    if (!reduce)
+      bead.animate([{ scale: 1 }, { scale: 1.55 }, { scale: 1 }], 480);
+  };
+  scene.append(bead);
+});
+// Enlarge touch targets without covering a neighbouring decoration.
+const ornaments = Array.from(scene.querySelectorAll(".bead,.bow,.orb,#star"));
+scene.onclick = (e) => {
+  if (e.target !== scene) return;
+  const rect = scene.getBoundingClientRect();
+  const x = (e.clientX - rect.left) / rect.width,
+    y = (e.clientY - rect.top) / rect.height;
+  let closest,
+    dist = Math.max(23, rect.width * 0.015);
+  for (const item of ornaments) {
+    const r = item.getBoundingClientRect();
+    const distance = Math.hypot(
+      e.clientX - r.left - r.width / 2,
+      e.clientY - r.top - r.height / 2,
+    );
+    if (distance < dist) {
+      dist = distance;
+      closest = item;
+    }
+  }
+  if (closest) {
+    closest.click();
+    return;
+  }
+  if (y > 0.81 && y < 0.97 && x > 0.43) {
+    $("#presents").click();
+    return;
+  }
+  if (y > 0.11 && y < 0.85 && Math.abs(x - 0.735) < y * 0.4)
+    scene.dataset.lights = palette = (palette + 1) % 4;
+};

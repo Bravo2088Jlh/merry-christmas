@@ -11,7 +11,7 @@
       name="description"
       content="挂上三个愿望，点亮圣诞树，打开树下的游戏礼盒。"
     />
-    <link rel="stylesheet" href="winter.css" />
+    <link rel="stylesheet" href="winter.css?v=3" />
   </head>
   <body>
     <main>
@@ -24,7 +24,22 @@
         <button class="orb" aria-label="第一颗愿望球">❄</button>
         <button class="orb" aria-label="第二颗愿望球">♥</button>
         <button class="orb" aria-label="第三颗愿望球">☾</button>
-        <button id="presents" aria-label="打开游戏礼盒">游戏礼盒　✦</button>
+        <button id="presents" aria-label="打开游戏礼盒">
+          <svg
+            width="26"
+            height="26"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+            aria-hidden="true"
+          >
+            <path
+              d="M4 12v9h16v-9M2 8h20v4H2zM12 8v13M12 8C1 9 5 -3 12 8C19 -3 23 9 12 8Z"
+            />
+          </svg>
+          游戏礼盒
+        </button>
       </div>
       <canvas id="sky"></canvas>
       <audio loop preload="none" src="bells.wav"></audio>
@@ -73,13 +88,22 @@
             <button type="button" id="back" hidden>返回修改名字</button>
           </form>
         </article>
+        <article id="gate" hidden>
+          <em>✦　愿望驿站　✦</em>
+          <h2 tabindex="-1">正在加载你的愿望</h2>
+          <div id="progress" aria-hidden="true"><i></i></div>
+          <div id="pairs"></div>
+          <div id="pairStatus" role="status"></div>
+          <button id="rewrite" type="button">返回修改愿望</button>
+        </article>
         <article id="card" hidden>
           <p id="greet"></p>
           <h1>Merry Christmas</h1>
+          <p id="blessing" tabindex="-1">祝你新的一年</p>
           <div id="wishes" aria-live="polite"></div>
           <button id="edit">重新许愿</button>
         </article>
-        <small>彩球换色 · 蝴蝶结换灯 · 星星放烟花</small>
+        <small>轻触挂饰换色 · 点树顶星放烟花</small>
       </section>
     </main>
     <dialog id="arcade">
@@ -98,6 +122,12 @@
         <button>
           <b>♢</b><strong>彩球连消</strong><small>交换彩球，挑战连锁消除</small>
         </button>
+        <button>
+          <b>✵</b><strong>极光灯阵</strong><small>旋转线路，点亮全部彩灯</small>
+        </button>
+        <button>
+          <b>❅</b><strong>雪橇疾驰</strong><small>穿越松林，收集金星</small>
+        </button>
       </nav>
       <div id="play" hidden>
         <div id="stats"></div>
@@ -111,7 +141,7 @@
       </div>
     </dialog>
     <script src="maze.js"></script>
-    <script src="snow.js?v=2"></script>
-    <script src="games.js"></script>
+    <script src="snow.js?v=3"></script>
+    <script src="games.js?v=3"></script>
   </body>
 </html>
