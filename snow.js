@@ -159,9 +159,12 @@ function sparkle(el) {
 }
 function fireworks() {
   sparkle($("#star"));
-  if (!reduce)
-    for (let j = 0; j < 4; j++)
-      launch(performance.now() + j * 300, j % 2 === 0);
+  if (!reduce) {
+    const now = performance.now();
+    shells = shells.slice(-7);
+    for (let j = 0; j < 8; j++) launch(now + j * 190, j % 2 === 0);
+    nextShow = now + 1650;
+  }
   for (let i = 0; i < 6; i++)
     setTimeout(
       () =>
@@ -519,18 +522,28 @@ const palettes = [
 ];
 let shells = [],
   nextShow = 0,
+  volley = 0,
   turn = 0;
+const heights = [0.14, 0.45, 0.28, 0.54, 0.21, 0.38];
+const sideCounts = [0, 3];
 function launch(start, left) {
-  if (shells.length >= 6) return;
+  if (shells.length >= 15) return;
   const portrait = matchMedia("(max-aspect-ratio:11/10)").matches;
   const size = Math.min(w, innerHeight);
-  const radius = size * (0.13 + 0.068 * rand());
+  const band = sideCounts[Number(left)]++ % heights.length;
+  const radius = size * (0.115 + 0.078 * rand());
   const x =
     w *
-    (left ? 0.1 + rand() * 0.05 : (portrait ? 0.84 : 0.45) + rand() * 0.055);
+    (left
+      ? 0.065 + rand() * 0.09
+      : portrait
+        ? 0.84 + rand() * 0.09
+        : band % 3 === 0
+          ? 0.88 + rand() * 0.07
+          : 0.44 + rand() * 0.1);
   const y = Math.min(
-    h - radius,
-    scrollY + innerHeight * (0.12 + rand() * 0.38),
+    h - radius * 0.75,
+    scrollY + innerHeight * (heights[band] + rand() * 0.045),
   );
   const colors = palettes[turn++ % palettes.length];
   const points = Array.from({ length: 58 }, (_, i) => {
@@ -549,17 +562,20 @@ function paintFireworks(t) {
   fx.clearRect(0, 0, w, h);
   if (dialog.open || !$("#gate").hidden) {
     shells = [];
+    nextShow = 0;
     return;
   }
+  shells = shells.filter((s) => t - s.start < 2250);
   if (t >= nextShow) {
-    launch(t, turn % 2 === 0);
-    if (rand() < 0.38) launch(t + 430, turn % 2 === 0);
-    nextShow = t + 2250 + rand() * 1450;
+    const firstLeft = volley % 4 < 2;
+    launch(t, firstLeft);
+    launch(t + 310, !firstLeft);
+    if (volley++ % 2 === 0) launch(t + 645, firstLeft);
+    nextShow = t + 950 + rand() * 250;
   }
   fx.save();
   fx.globalCompositeOperation = "lighter";
   fx.lineCap = "round";
-  shells = shells.filter((s) => t - s.start < 2250);
   for (const s of shells) {
     const a = (t - s.start) / 1000;
     if (a < 0) continue;
