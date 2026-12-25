@@ -57,3 +57,10 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+Music
+
+Jingle, Bells by James Pierpont. Instrumental rendering for this card,
+using the public-domain score in Henry Randall Waite (ed.), College Songs,
+Boston, Oliver Ditson & Co., 1887, p. 70. Chorus followed by verse.
+https://en.wikisource.org/wiki/Page:College_Songs_(Waite,_1887).djvu/76
