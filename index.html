@@ -11,7 +11,7 @@
       name="description"
       content="挂上三个愿望，点亮圣诞树，打开树下的游戏礼盒。"
     />
-    <link rel="stylesheet" href="winter.css?v=5" />
+    <link rel="stylesheet" href="winter.css?v=8" />
   </head>
   <body>
     <main>
@@ -44,8 +44,15 @@
       <canvas id="fireworks" aria-hidden="true"></canvas>
       <div id="surprise" role="status" hidden></div>
       <canvas id="sky"></canvas>
-      <audio loop preload="none" src="bells.wav?v=7"></audio>
-      <button id="sound" title="铃儿响叮当 · Jingle Bells" class="off" aria-label="播放音乐">♫</button>
+      <audio autoplay loop preload="auto" src="bells.wav?v=7"></audio>
+      <button
+        id="sound"
+        title="铃儿响叮当 · Jingle Bells"
+        class="off"
+        aria-label="播放音乐"
+      >
+        ♫
+      </button>
       <section>
         <article id="intro">
           <em>✦　12 · 25　✦</em>
@@ -135,6 +142,12 @@
         <div id="stats"></div>
         <div id="board"></div>
         <div id="tip" role="status"></div>
+        <div id="directions" role="group" aria-label="雪人移动方向" hidden>
+          <button data-dir="top" aria-label="向上">↑</button>
+          <button data-dir="left" aria-label="向左">←</button>
+          <button data-dir="bottom" aria-label="向下">↓</button>
+          <button data-dir="right" aria-label="向右">→</button>
+        </div>
         <footer>
           <button id="menu">选游戏</button
           ><button id="action" class="primary"></button
@@ -143,7 +156,7 @@
       </div>
     </dialog>
     <script src="maze.js"></script>
-    <script src="snow.js?v=6"></script>
-    <script src="games.js?v=4"></script>
+    <script src="snow.js?v=8"></script>
+    <script src="games.js?v=8"></script>
   </body>
 </html>

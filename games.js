@@ -6,6 +6,8 @@ const action = $("#action"),
 let session, mode, level;
 function clearGame() {
   session?.abort();
+  $("#directions").hidden = true;
+  dialog.classList.remove("maze");
   board.replaceChildren();
   board.className = "";
   delete board.dataset.banner;
@@ -281,7 +283,7 @@ function ice({ signal, on, report, button, end, surface, point, l }) {
   requestAnimationFrame(draw);
 }
 // Randomized Eller maze from bestguy/generate-maze.
-function labyrinth({ on, report, button, end, surface, point, l }) {
+function labyrinth({ signal, on, report, button, end, surface, point, l }) {
   const g = surface(),
     n = 6 + 2 * l,
     size = 400 / n;
@@ -334,7 +336,7 @@ function labyrinth({ on, report, button, end, surface, point, l }) {
     g.fillText("⛄", ...center(pos));
     report(moves + " 步", "剩 " + gifts.size + " 份礼物");
     tip.textContent = gifts.size
-      ? "滑动或用方向键带雪人收集礼物，再回家"
+      ? "按方向键收礼物再回家，长按连续走"
       : "礼物集齐了，快去右下角的小屋！";
   }
   function move(dir) {
@@ -372,6 +374,46 @@ function labyrinth({ on, report, button, end, surface, point, l }) {
     action.disabled = !hints;
   }
   button("提示 " + hints, hint);
+  const pad = $("#directions");
+  pad.hidden = false;
+  dialog.classList.add("maze");
+  let repeatTimer;
+  function stopWalking() {
+    clearTimeout(repeatTimer);
+  }
+  const keys = pad.querySelectorAll("button");
+  signal.addEventListener(
+    "abort",
+    () => {
+      stopWalking();
+      for (const key of keys) key.disabled = true;
+    },
+    { once: true },
+  );
+  on(window, "blur", stopWalking);
+  on(document, "visibilitychange", stopWalking);
+  for (const key of keys) {
+    key.disabled = false;
+    const dir = key.dataset.dir;
+    on(key, "pointerdown", (e) => {
+      if (!e.isPrimary || e.button !== 0) return;
+      stopWalking();
+      key.setPointerCapture(e.pointerId);
+      function walk(delay) {
+        if (signal.aborted || map[pos][dir]) return;
+        move(dir);
+        if (!signal.aborted) repeatTimer = setTimeout(() => walk(150), delay);
+      }
+      walk(350);
+    });
+    for (const event of ["pointerup", "pointercancel", "lostpointercapture"])
+      on(key, event, stopWalking);
+    on(key, "contextmenu", (e) => e.preventDefault());
+    // Native keyboard and assistive clicks have no pointerdown.
+    on(key, "click", (e) => {
+      if (e.detail === 0) move(dir);
+    });
+  }
   on(document, "keydown", (e) => {
     const d = {
       ArrowUp: "top",

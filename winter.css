@@ -160,6 +160,7 @@ form button {
   text-shadow: 0 1px 4px #001;
 }
 #sound {
+  z-index: 5;
   position: absolute;
   right: 16px;
   top: max(16px, env(safe-area-inset-top));
@@ -935,5 +936,90 @@ nav small {
     width: 218px;
     font-size: 20px;
     top: 89%;
+  }
+}
+
+/* Maze controls stay directly below the board, or beside it on short screens. */
+dialog.maze {
+  max-height: calc(100svh - 16px);
+}
+.maze #board {
+  width: min(100%, max(180px, calc(100svh - 365px)));
+}
+#directions {
+  display: grid;
+  grid-template-columns: repeat(3, clamp(60px, 17vw, 76px));
+  justify-content: center;
+  gap: 7px;
+  margin: 0 auto 15px;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+#directions button {
+  touch-action: none;
+  height: clamp(46px, 6.4svh, 58px);
+  padding: 0;
+  border-radius: 15px;
+  background: linear-gradient(#24536b, #12324b);
+  box-shadow:
+    inset 0 1px 0 #ffffff40,
+    0 3px 0 #020e22;
+  color: #ffe3a1;
+  font: bold 28px/1 system-ui;
+}
+#directions [data-dir="top"] {
+  grid-column: 2;
+}
+#directions [data-dir="left"] {
+  grid-column: 1;
+}
+#directions button:active {
+  background: #9a2238;
+  translate: 0 2px;
+  box-shadow: 0 0 12px #ffcc6145;
+}
+@media (max-height: 650px) {
+  dialog.maze {
+    padding: 10px;
+  }
+  .maze #board {
+    width: min(100%, max(165px, calc(100svh - 310px)));
+  }
+  .maze #tip,
+  .maze #stats {
+    min-height: 30px;
+    padding: 5px 0;
+  }
+  #directions {
+    margin-bottom: 10px;
+  }
+}
+@media (orientation: landscape) and (max-height: 550px) {
+  dialog.maze {
+    width: min(96vw, 650px);
+  }
+  .maze #play {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 10px;
+    align-items: center;
+  }
+  .maze #board {
+    width: min(100%, calc(100svh - 104px));
+    grid-area: 1/1/5/2;
+  }
+  #directions {
+    grid-template-columns: repeat(3, clamp(44px, 10vw, 65px));
+    margin: 3px auto 8px;
+  }
+  .maze #stats,
+  .maze #tip {
+    font-size: 12px;
+    min-height: 0;
+    padding: 2px 0;
+  }
+  .maze footer button {
+    padding: 0 6px;
+    font-size: 13px;
   }
 }

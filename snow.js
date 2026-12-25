@@ -4,19 +4,35 @@ const $ = (s) => document.querySelector(s),
   board = $("#board");
 let muted = false;
 function play() {
-  audio.play().catch(() => $("#sound").classList.add("off"));
+  if (!muted && audio.paused) audio.play().catch(syncMusicButton);
 }
-audio.onplay = audio.onpause = () => {
+function syncMusicButton() {
   $("#sound").classList.toggle("off", audio.paused);
   $("#sound").setAttribute(
     "aria-label",
     audio.paused ? "播放音乐" : "暂停音乐",
   );
-};
+}
+audio.onplay = audio.onpause = syncMusicButton;
+// Retry blocked autoplay on the first real interaction, never after a pause.
+const unlockMusic = new AbortController();
+function resumeOnGesture(e) {
+  if (!$("#sound").contains(e.target)) play();
+}
+for (const event of ["pointerup", "touchend", "click", "keydown"]) {
+  document.addEventListener(event, resumeOnGesture, {
+    capture: true,
+    passive: true,
+    signal: unlockMusic.signal,
+  });
+}
+audio.addEventListener("playing", () => unlockMusic.abort(), { once: true });
 $("#sound").onclick = () => {
   muted = !audio.paused;
   muted ? audio.pause() : play();
 };
+syncMusicButton();
+play();
 function step(two) {
   $("#who").disabled = $("#first").hidden = two;
   $("#second").disabled = $("#second").hidden = $("#back").hidden = !two;
